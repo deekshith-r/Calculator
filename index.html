@@ -92,8 +92,35 @@ canvas{max-width:100%;display:block}
 .foot a{color:var(--muted);text-decoration:underline}
 .fade{animation:fadeUp .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d,0s)}
 @keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
-@media(max-width:900px){.g3,.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.side,.g2{grid-template-columns:1fr}}
-@media(max-width:560px){.g3,.g4{grid-template-columns:1fr}.topbar .ttl small{display:none}}
+/* Mobile: every grid track may shrink, nothing may push the page wider than the screen */
+.grid>*,.row>input,.row>select,.row>textarea{min-width:0}
+input.in,select.in,textarea.in{max-width:100%}
+img,svg,video{max-width:100%}
+.panel{min-width:0}
+.panel .kv span,.panel .mono,.panel .note{overflow-wrap:anywhere}
+@media(max-width:900px){
+ .g3,.g4{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .side,.g2{grid-template-columns:minmax(0,1fr)}
+ .grid[style*="grid-template-columns"]{grid-template-columns:minmax(0,1fr)!important}
+}
+@media(max-width:560px){
+ .g3,.g4{grid-template-columns:minmax(0,1fr)}
+ .topbar .ttl small{display:none}
+ .topbar .wrap{gap:10px;height:58px}
+ .back{padding:7px 10px}
+ .back span,.back .lbl{display:none}
+ .hero-mini{padding:26px 0 12px}
+ .panel{padding:16px}
+ .grid{gap:14px}
+ .row>input.in[style*="width"],.row>select.in[style*="width"]{flex:1 1 90px;width:auto!important}
+ .tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:2px}
+ .tabs::-webkit-scrollbar{display:none}
+ .tabs button{flex:none}
+ .kpi b{font-size:20px}
+ table.tb{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
+ .tb th,.tb td{white-space:nowrap}
+}
+@media(pointer:coarse){.btn.sm{min-height:36px}.tabs button{min-height:40px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
 </style>
@@ -104,7 +131,7 @@ canvas{max-width:100%;display:block}
 .screen .ex{color:var(--muted);font-size:16px;word-break:break-all;min-height:24px}
 .screen .rs{font-family:Poppins,sans-serif;font-size:34px;font-weight:600;word-break:break-all;transition:transform .15s}
 .screen .rs.pop{transform:scale(1.05)}
-.keys{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.keys{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 .keys button{padding:13px 4px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;font-weight:600;font-size:15px;transition:transform .08s,background .2s}
 .keys button:hover{border-color:var(--cyan)}
 .keys button:active{transform:scale(.94)}
@@ -136,7 +163,7 @@ canvas{max-width:100%;display:block}
   <div class="grid">
    <div class="panel fade" style="--d:.1s"><h3><i class="fa-solid fa-chart-line"></i> Function plotter</h3>
     <div class="row"><span class="mono">y =</span><input class="in mono" id="fx" value="sin(x)*x/2" style="flex:1"><input class="in" id="xr" type="number" value="10" style="width:90px" title="x range"><button class="btn pri" id="plot">Plot</button></div>
-    <canvas id="cv" width="760" height="320" style="width:100%;margin-top:12px;border-radius:12px;border:1px solid var(--line)"></canvas><p class="muted small" id="pi">Hover the graph to read values.</p></div>
+    <canvas id="cv" width="760" height="320" data-fit style="width:100%;margin-top:12px;border-radius:12px;border:1px solid var(--line)"></canvas><p class="muted small" id="pi">Hover the graph to read values.</p></div>
    <div class="panel fade" style="--d:.15s"><div class="row" style="justify-content:space-between"><h3><i class="fa-solid fa-clock-rotate-left"></i> History</h3><button class="btn sm" id="hc">Clear</button></div><div class="hist" id="hist"></div></div>
   </div>
  </div>
@@ -174,6 +201,20 @@ canvas{max-width:100%;display:block}
       root.animate({ clipPath: ['circle(0px at ' + x + 'px ' + y + 'px)', 'circle(' + end + 'px at ' + x + 'px ' + y + 'px)'] },
         { duration: 600, easing: 'cubic-bezier(.2,.8,.2,1)', pseudoElement: '::view-transition-new(root)' });
     });
+  });
+})();
+
+/* Responsive canvases. A canvas marked data-fit gets a narrower drawing width on small screens
+   (its drawing code scales with canvas.width), so labels stay readable instead of shrinking. */
+(function () {
+  var cs = document.querySelectorAll('canvas[data-fit]');
+  if (!cs.length) return;
+  var est = Math.max(260, Math.min(window.innerWidth, document.documentElement.clientWidth) * 0.94 - 34);
+  cs.forEach(function (c) {
+    var w0 = c.width, shown = c.getBoundingClientRect().width || est;
+    if (shown >= w0 * 0.8) return;
+    var min = +c.dataset.min || 320;
+    c.width = Math.round(Math.min(w0, Math.max(min, shown * 1.15)));
   });
 })();
 </script>
